@@ -437,10 +437,13 @@ Report the wallet Cash Address, the quoted amount, and the failing command.
 Scriptable (safe for an agent to call and parse):
 
 - `https://api.blockchair.com/bitcoin-cash/dashboards/transaction/<txid>` —
-  block height, timestamp, size, and each `vout` with value and address.
-  This is how the worked example above was checked.
-- `https://api.blockchair.com/bitcoin-cash/raw/transaction/<txid>` — decoded
-  transaction, including the OP_RETURN.
+  block height, timestamp, size, and each `vout` with value, address, `type`
+  and `script_hex`. The claim's `vout[0]` is `type: "nulldata"`; the OP_RETURN
+  comes back as hex, so decode the pushdata yourself. This is how the worked
+  example above was checked.
+- `https://api.blockchair.com/bitcoin-cash/raw/transaction/<txid>` — the
+  serialized transaction as hex under `raw_transaction`. Useful when you want
+  to parse the script yourself; it is not a decoded view.
 
 For humans:
 
