@@ -173,6 +173,17 @@ the user before paying**. The quote is the only thing that reflects the
 *currently announced* rate; quoting from a remembered constant is how you
 underpay and get the claim rejected with `F5: insufficient sats`.
 
+The service accepts payments within **98%** of the required amount (PS010 §7
+step 4) — a rounding allowance, not licence to underpay. Below that floor the
+claim is rejected with `F5: insufficient sats`, and the error names both the
+required amount and the floor.
+
+Where the quote comes from, today and next: the rate and payout address are the
+*operator's announced* values, served by `getPaymentAddress()` from the
+pin-service configuration. PS010 Phase 2 moves them into the on-chain registry
+epoch (a PS009 multisig-approved `satsPerMb` and pool address). Until that
+ships, do not describe the registry as authoritative for quotes.
+
 ### 2. Create and Fund a Wallet
 
 ```bash
@@ -389,7 +400,7 @@ Report the wallet Cash Address, the quoted amount, and the failing command.
 | `File not found` | Put the file in `file-stage-cli/files/` first. |
 | `txn-mempool-conflict (code 18)` | Two pins spent the same UTXO. Serialise; retry the failed one after ~20 s. |
 | Claim rejected `F5: insufficient sats` | Payment was below the quote (or stale rate). Re-quote and pay again. |
-| `File has not been pinned yet` | Service has not finished downloading/pinning. Wait and retry `pin-status`. |
+| `File has not been pinned yet` (from `download-file`) | Service has not finished downloading/pinning. Wait, then retry `pin-status` and `download-file`. |
 | `dataPinned` true, download fails | Retrieval problem on the operator side (peers/relay/stager). Escalate; do not re-pay. |
 | Network / timeout errors | `WALLET_URL` or pin-service is down. Try again or switch back ends. |
 
@@ -419,9 +430,23 @@ Report the wallet Cash Address, the quoted amount, and the failing command.
 | `psffpp-payments` | `lib/pool-registry/pricing.js` (normative `requiredSats`), `scripts/compute-sats-per-mb.mjs`, `scripts/announce-registry.mjs`, `docs/required-sats.md` |
 | `psf-msg-wallet` | Wallet-agnostic `file-pin` path: pays, then publishes, and prints `paymentTxid:` and `claimTxid:` |
 | `specifications` | PS010 v2.0.0 (§3.2 pricing, §5.1/§5.2 claim layout) and PS009 v2 |
-| `psf-multisig-approval` | PS009 v2 reference implementation (multisig rate approvals) |
+| `psf-multisig-approval` | PS009 v2 reference implementation — `npm test` → **195 passing** at `0c477d1` (176 literal `it()` calls; the vectors and registry-epochs suites loop fixtures, so more tests execute than are written) |
 
 ## Block Explorers
 
-- Payment / claim transactions: `https://bch.loping.net/tx/<txid>`
-- Pin claims on the network: `https://psffpp.com` and `https://explorer.psffpp.com`
+Scriptable (safe for an agent to call and parse):
+
+- `https://api.blockchair.com/bitcoin-cash/dashboards/transaction/<txid>` —
+  block height, timestamp, size, and each `vout` with value and address.
+  This is how the worked example above was checked.
+- `https://api.blockchair.com/bitcoin-cash/raw/transaction/<txid>` — decoded
+  transaction, including the OP_RETURN.
+
+For humans:
+
+- `https://bch.loping.net/tx/<txid>` — readable, but behind an Anubis bot
+  challenge. A scripted `curl` receives **HTTP 200 with an HTML "Making sure
+  you're not a bot!" page**, not transaction data, so an agent can appear to
+  succeed while parsing nothing. Never rely on it programmatically.
+- Pin claims on the network: `https://psffpp.com` and
+  `https://explorer.psffpp.com`.
