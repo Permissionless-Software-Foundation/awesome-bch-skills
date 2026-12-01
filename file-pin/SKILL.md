@@ -139,8 +139,11 @@ requiredSats = max( ceil(fileSizeBytes * satsPerMb / 1000000),   # metered charg
   That is why `pin-quote` output is **payable, not merely priced**.
 - The claim transaction pays its own mining fee, floored at **500 sats**
   (`CLAIM_FEE_FLOOR_SATS`), scaled by `FEE_RATE_SAT_PER_BYTE` for congestion.
-- `minimal-slp-wallet` adds a **2,000-sat PSF tip** output by default. It is
-  neither a fee nor a burn; if you report transaction outputs, name it.
+- `minimal-slp-wallet` adds a **2,000-sat PSF tip** output to every `sendBCH`
+  call, unconditionally (`PSF_DONATION` in `lib/send-bch.js`), and
+  `pin-claim-file` pays through that path. It is neither a fee nor a burn, and
+  on a file under the 100 KB minimum charge it costs more than the pin itself.
+  Budget for it, and name it when you report transaction outputs.
 
 Do not add your own floor or rounding. Use `pin-quote`; it applies the schedule.
 
@@ -441,9 +444,18 @@ Scriptable (safe for an agent to call and parse):
   and `script_hex`. The claim's `vout[0]` is `type: "nulldata"`; the OP_RETURN
   comes back as hex, so decode the pushdata yourself. This is how the worked
   example above was checked.
-- `https://api.blockchair.com/bitcoin-cash/raw/transaction/<txid>` — the
-  serialized transaction as hex under `raw_transaction`. Useful when you want
-  to parse the script yourself; it is not a decoded view.
+- `https://api.blockchair.com/bitcoin-cash/raw/transaction/<txid>` — returns both
+  `raw_transaction` (hex) and `decoded_raw_transaction`, whose
+  `vout[n].scriptPubKey` carries `asm`, `hex` and `type`.
+
+**Parse `script_hex`, treat `asm` as a sanity check only, never as protocol
+data.** Blockchair renders the lokad `00510000` as the bare number `20736` in
+`asm` — it mangles exactly the four bytes a verifier greps for. The CID and
+filename pushes render correctly as hex, so the output looks half-decoded and
+trustworthy, and someone who greps `asm` for `00510000`, finds nothing, and
+concludes the claim is malformed is wrong. Second trap on the same endpoint:
+for a `nulldata` output, `recipient` is a Blockchair pseudo-id (`d-b8ae12…`),
+not a CashAddr — only ordinary outputs carry an address there.
 
 For humans:
 
