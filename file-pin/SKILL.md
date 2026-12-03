@@ -60,8 +60,9 @@ FEE_RATE_SAT_PER_BYTE=1
 
 **Both service URLs must be reachable before you start.** `pin-claim-file`
 stages the file on `STAGE_SERVICE_URL` first; if the stager is down the command
-fails at step one with an error that does not mention staging. Check
-reachability up front (`curl -s -o /dev/null -w '%{http_code}' "$STAGE_SERVICE_URL"`)
+fails at step one with an error that names `ipfs-file-stager` /
+`STAGE_SERVICE_URL` explicitly. Check reachability up front
+(`curl -s -o /dev/null -w '%{http_code}' "$STAGE_SERVICE_URL"`)
 rather than debugging it later.
 
 | Endpoint | Purpose |
@@ -144,7 +145,7 @@ PIN_SERVICE_URL=<consumer-gateway>
 | Failure | Recovery |
 | --- | --- |
 | consumer down | Use a local consumer (`http://localhost:5005`) or the `rest-api` exception. |
-| stager down | `pin-claim-file` fails at step one with an error that does not mention staging. Check reachability (`curl -s -o /dev/null -w '%{http_code}' "$STAGE_SERVICE_URL"`), set `STAGE_SERVICE_URL` to a live stager, and retry. |
+| stager down | `pin-claim-file` fails at step one with an error that names `ipfs-file-stager` / `STAGE_SERVICE_URL` explicitly. Check reachability (`curl -s -o /dev/null -w '%{http_code}' "$STAGE_SERVICE_URL"`), set `STAGE_SERVICE_URL` to a live stager, and retry. |
 
 ## The PS010 v2 Payment Flow
 
