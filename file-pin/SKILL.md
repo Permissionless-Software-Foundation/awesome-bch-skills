@@ -72,6 +72,80 @@ rather than debugging it later.
 | `GET {PIN_SERVICE_URL}/ipfs/view/{cid}` | View the pinned file |
 | `GET {PIN_SERVICE_URL}/ipfs/download/{cid}` | Download the pinned file |
 
+## Connecting to Working Infrastructure
+
+The CLI is only as good as the services it is pointed at. These are the paths
+that are known to work.
+
+### Wallet and blockchain access
+
+`minimal-slp-wallet` can reach the blockchain through two interfaces.
+
+| Path | Configuration | What actually happens |
+| --- | --- | --- |
+| Default, proven and operational | `WALLET_URL=https://free-bch.fullstack.cash`, `INTERFACE=consumer-api` | The wallet talks to an `ipfs-bch-wallet-consumer` REST gateway. That gateway proxies wallet commands over the PSF IPFS network to an `ipfs-bch-wallet-service` instance. |
+| Exception | `INTERFACE=rest-api`, `restURL: 'https://bch.fullstack.cash/v6'` | Talks directly to `psf-bch-api` over plain REST. No IPFS in the path. |
+
+The default path — the `consumer-api` interface pointed at
+`https://free-bch.fullstack.cash` — is the one to use for wallet and blockchain
+access. Switch to the `rest-api` exception when you specifically want a single
+REST host and no IPFS hop.
+
+### Local consumer fallback
+
+When the public gateway (`https://free-bch.fullstack.cash`) is down, run your
+own `ipfs-bch-wallet-consumer` locally and point the wallet at it:
+
+```bash
+# in the ipfs-bch-wallet-consumer repo
+npm start            # defaults to port 5005
+```
+
+```bash
+WALLET_URL=http://localhost:5005
+INTERFACE=consumer-api
+```
+
+A local consumer discovers any reachable `ipfs-bch-wallet-service` on the PSF
+IPFS network, so it does not depend on the public gateway being up.
+
+### Endpoint layout
+
+| Endpoint | Role |
+| --- | --- |
+| `https://file-stage.fullstack.cash` | Public stager — the value for `STAGE_SERVICE_URL`. |
+| Consumer gateway | Pin ops (quote / claim / status / view) proxied over IPFS to a pin-service. |
+| `192.168.1.84:5031` | `ipfs-file-pin-service`, direct. LAN only, not public. |
+| `192.168.1.84:5040` | `ipfs-file-stager`, direct. LAN only, not public. |
+
+Pin operations reach a pin-service two ways: through a consumer gateway that
+proxies them over IPFS, or — in dev — directly at the Cash Box LAN endpoints.
+The LAN endpoints are only reachable from the local network; nothing outside it
+can use them.
+
+### `.env` for the public path
+
+The `.env` block under Configuration shows the LAN dev values. For the public
+path use the stager plus whichever pin-service route you have:
+
+```bash
+# Public stager, reachable from anywhere
+STAGE_SERVICE_URL=https://file-stage.fullstack.cash
+
+# Pin ops: a consumer gateway that proxies over IPFS ...
+PIN_SERVICE_URL=<consumer-gateway>
+
+# ... or, in dev, the Cash Box LAN pin-service
+# PIN_SERVICE_URL=http://192.168.1.84:5031
+```
+
+### If a hop is down
+
+| Failure | Recovery |
+| --- | --- |
+| consumer down | Use a local consumer (`http://localhost:5005`) or the `rest-api` exception. |
+| stager down | `pin-claim-file` fails at step one with an error that does not mention staging. Check reachability (`curl -s -o /dev/null -w '%{http_code}' "$STAGE_SERVICE_URL"`), set `STAGE_SERVICE_URL` to a live stager, and retry. |
+
 ## The PS010 v2 Payment Flow
 
 1. **Stage** the file on `ipfs-file-stager` to get a CID. Staging is free and
