@@ -331,6 +331,16 @@ node file-stage.js pin-status -c bafybeic...
 
 If the claim has expired, pin the file again with a new payment and claim.
 
+**Cross-check by payment txid (no operator access, wallet-less).** The public consumer
+serves the same record keyed by the **payment** txid — this is the explorer `/tx` receipt:
+
+```bash
+curl -s https://free-bch.fullstack.cash/ipfs/pin-by-payment/<paymentTxid>
+# → { schemaVersion:1, paymentTxid:"...", cid:"bafkrei…", claimTxid:"...",
+#     pinStatus:"pinned", pinned:true, paid:<sats>, payoutAddress:"..." }
+# unknown txid → 404 / malformed → 422, both JSON { success:false, status, message }
+```
+
 ### 6. Download — the only real proof
 
 ```bash
@@ -382,6 +392,14 @@ Two checks make the loop close:
   (CIDv1, codec `0x55` raw, multihash `0x12` sha2-256, then the 32-byte digest).
 - The **payment txid inside the claim's OP_RETURN** must be the txid of the
   payment that paid the quoted payout address, byte for byte.
+
+**Receipt by payment txid (fastest, no wallet).** The verifiability route
+answers the whole question with one request: `GET /ipfs/pin-by-payment/:txid` on
+the public consumer (`https://free-bch.fullstack.cash`), also rendered by the
+explorer at `/tx/<txid>`, returns the pinned CID, `pinStatus`, `pinned`,
+`paid` and `claimTxid`. A record whose `pinStatus` is `pinned`, whose `cid`
+matches the claimed bytes, and whose `paid` matches the quoted amount is
+independently verifiable by anyone — the operator need not be involved.
 
 ### Worked example (historical, 2026-11-26)
 
