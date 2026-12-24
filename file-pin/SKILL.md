@@ -196,28 +196,33 @@ Consequences for you:
 
 ## Fee Schedule
 
-PS010 §3.2 prices a pin at two terms:
+PS010 v2.0.0 (amended 2026-12-24) prices a pin at two terms:
 
 ```
 requiredSats = max( ceil(fileSizeBytes * satsPerMb / 1000000),   # metered charge
-                    ceil(0.1 * satsPerMb) )                      # 100 KB minimum charge
+                    4000 )                                       # flat 4,000-sat minimum payment
 ```
 
 - Files are metered in **decimal MB** (`1 MB = 1,000,000 bytes`).
-- There is a **locked 100 KB minimum charge**, so small files do not price at
-  dust.
-- The pin-service **additionally refuses any payment below the BCH dust limit
-  of 546 sats**. That refusal is an implementation guard, *not* part of
-  PS010 §3.2, and would need a spec amendment to become normative.
-- The client-side helper `requiredSatsBCH()` in `psffpp` folds the 546 bound in
-  as a third `max()` term, so `pin-quote` prints an amount that includes it.
-  That is why `pin-quote` output is **payable, not merely priced**.
+- There is a **flat 4,000-sat minimum payment**, so small files do not price at
+  dust. It replaces the old 100 KB floor and the 546-sat dust bound (which it
+  subsumes: 4,000 > 546).
+- `satsPerMb` is unchanged. At the 2026-12-23 Gen-7 council epoch rate of
+  **5,700 sats/MB** the 4,000 floor binds below **701,754 bytes**
+  (4,000 × 1e6 / 5,700). At an example rate of 5,084 sats/MB it binds below
+  786,782 bytes. A zero rate yields 0 (no charge).
+- Validation (PS010 §7) accepts payments down to
+  `max(floor(required * 0.98), 4000)` — the 98% tolerance never dips below the
+  4,000 floor. Below that the claim is rejected with `F5: insufficient sats`.
+- The client-side helper `requiredSatsBCH()` in `psffpp` 1.6.0 implements this
+  schedule, so `pin-quote` prints the payable amount. That is why `pin-quote`
+  output is **payable, not merely priced**.
 - The claim transaction pays its own mining fee, floored at **500 sats**
   (`CLAIM_FEE_FLOOR_SATS`), scaled by `FEE_RATE_SAT_PER_BYTE` for congestion.
 - `minimal-slp-wallet` adds a **2,000-sat PSF tip** output to every `sendBCH`
   call, unconditionally (`PSF_DONATION` in `lib/send-bch.js`), and
   `pin-claim-file` pays through that path. It is neither a fee nor a burn, and
-  on a file under the 100 KB minimum charge it costs more than the pin itself.
+  on a file at the 4,000-sat minimum payment it is half the pin itself.
   Budget for it, and name it when you report transaction outputs.
 
 Do not add your own floor or rounding. Use `pin-quote`; it applies the schedule.
@@ -246,15 +251,20 @@ Pin quote (PS010 v2, BCH payment):
   Pay to:      bitcoincash:qrhmpdplkmr2lwf8ekusaxzqntx7c9hp9utzcvkjcr
 ```
 
+Small files hit the flat 4,000-sat minimum payment: a 64 KB file quotes
+**4,000 sats** at 5,700 sats/MB (65,536 × 5,700 / 1e6 ≈ 374 sats, lifted to the
+floor), and at 5,084 sats/MB the floor still binds below 786,782 bytes.
+
 **Always quote before paying**, and **show the payout address and amount to
 the user before paying**. The quote is the only thing that reflects the
 *currently announced* rate; quoting from a remembered constant is how you
 underpay and get the claim rejected with `F5: insufficient sats`.
 
-The service accepts payments within **98%** of the required amount (PS010 §7
-step 4) — a rounding allowance, not licence to underpay. Below that floor the
-claim is rejected with `F5: insufficient sats`, and the error names both the
-required amount and the floor.
+The service accepts payments within **98%** of the required amount, but never
+below the 4,000-sat minimum payment: `satsPaid >= max(floor(required * 0.98), 4000)`
+(PS010 §7 step 4) — a rounding allowance, not licence to underpay. Below that
+floor the claim is rejected with `F5: insufficient sats`, and the error names
+both the required amount and the floor.
 
 Where the quote comes from, today and next: the rate and payout address are the
 *operator's announced* values, served by `getPaymentAddress()` from the

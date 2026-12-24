@@ -161,15 +161,18 @@ refuses (`MAP-FAIL … no silent default`) rather than inventing one.
 
 | Line item | Sats per entry |
 | --- | --- |
-| Pin payment (dust floor) | 546 |
+| Pin payment (flat 4,000-sat minimum payment) | 4,000 |
 | Claim transaction | 500 |
 | PSF tip on the payment tx | 2,000 |
 | Payment-tx miner fee (observed) | 283 |
-| **All-in** | **3,329** |
+| **All-in** | **6,783** |
 
-48 entries × 3,329 = **159,792 sats ≈ 0.0016 BCH**. Use this to sanity-check a
+Figures use the amended PS010 v2.0.0 schedule (flat 4,000-sat minimum payment);
+pins made before 2026-12-24 paid less under the retired 546-sat dust bound.
+
+48 entries × 6,783 = **325,584 sats ≈ 0.0033 BCH**. Use this to sanity-check a
 quote: an order-of-magnitude larger number means someone quoted you the wrong
-unit, and the 2,000-sat tip is more than the pin itself for a sub-100 KB file.
+unit, and the 2,000-sat tip is half the 4,000-sat minimum payment at the floor.
 
 ## Failure paths
 
