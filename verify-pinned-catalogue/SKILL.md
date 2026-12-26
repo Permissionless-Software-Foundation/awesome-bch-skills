@@ -10,7 +10,7 @@ This skill teaches an agent to check that a published set of pinned receipts is
 payment and claim txids, and a check anyone can re-derive.
 
 It is the verification half of the **PSFFPP survival-property** claim. The
-promotion's prose lives at <https://psffpp.com/docs/survival-property/>; this
+promotion's prose lives at <https://psffpp.com/blog/survival-property/>; this
 skill is the executable half. If you only want to *create* pins, use the
 `file-pin` skill instead.
 
@@ -218,6 +218,6 @@ unit, and the 2,000-sat tip is half the 4,000-sat minimum payment at the floor.
 ## Related
 
 - **`file-pin` skill** — how these pins and claims are *created* and paid for (PS010 v2).
-- **<https://psffpp.com/docs/survival-property/>** — the prose claim, the 48-row table, the spend breakdown.
+- **<https://psffpp.com/blog/survival-property/>** — the prose claim, the 48-row table, the spend breakdown.
 - **`Permissionless-Software-Foundation/specifications`** — PS010 v2 §5.1 claim layout (lokad, payment push, CID push).
 - **`psffpp.com` docs repo, `docs/verify-pins.py`** — the verifier's mirror (a different revision; hash it).
